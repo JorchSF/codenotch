@@ -71,6 +71,7 @@ final class NotchFleet {
     private var weeklyReading: Bool = false
     private var showsRemainingInNotch: Bool = false
     private var shutRingsWhenSpent: Bool = true
+    private var showsActiveAgentWhenFolded = false
     private var autoHideMode: AutoHideMode = .onFullscreen
     private var foldsForFullScreen: Bool {
         get { autoHideMode != .never }
@@ -264,6 +265,15 @@ final class NotchFleet {
         // window keeps its size and nothing relocates.
         for controller in controllers.values {
             controller.model.shutRingsWhenSpent = shutRingsWhenSpent
+        }
+    }
+
+    func apply(showsActiveAgentWhenFolded: Bool) {
+        self.showsActiveAgentWhenFolded = showsActiveAgentWhenFolded
+        // Straight onto the model: the badge is drawn inside the window the
+        // folded notch already has, so nothing is resized or relocated.
+        for controller in controllers.values {
+            controller.model.showsActiveAgentWhenFolded = showsActiveAgentWhenFolded
         }
     }
 
@@ -591,6 +601,7 @@ final class NotchFleet {
         controller.model.weeklyReading = weeklyReading
         controller.model.showsRemainingInNotch = showsRemainingInNotch
         controller.model.shutRingsWhenSpent = shutRingsWhenSpent
+        controller.model.showsActiveAgentWhenFolded = showsActiveAgentWhenFolded
         controller.model.surfaceStyle = surfaceStyle
         controller.model.deepSeekPricingEnabled = deepSeekPricingEnabled
         controller.model.deepSeekPricingSchedule = deepSeekPricingSchedule

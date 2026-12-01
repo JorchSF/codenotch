@@ -280,6 +280,9 @@ final class NotchViewModel: ObservableObject {
     /// Whether a spent window shuts the rings beside it. Mirrors the
     /// Appearance setting.
     @Published var shutRingsWhenSpent = true
+    /// Whether the folded notch shows the glyph of each provider in use — see
+    /// `foldedActivity`. Mirrors the Notch setting.
+    @Published var showsActiveAgentWhenFolded = false
 
     /// How much screen there is to spend on the panel.
     ///

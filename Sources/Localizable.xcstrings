@@ -13487,6 +13487,28 @@
         }
       }
     },
+    "Show the agent in use while folded": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el agente en uso con el notch plegado"
+          }
+        }
+      }
+    },
+    "Without opening the notch, its pill grows just enough to show the mark of each provider whose agent is working, or waiting on you in amber.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin abrir el notch, su píldora crece lo justo para mostrar el icono de cada proveedor cuyo agente está trabajando, o en ámbar si te está esperando."
+          }
+        }
+      }
+    },
     "Keep open": {
       "extractionState": "manual",
       "localizations": {
