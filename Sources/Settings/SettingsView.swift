@@ -1058,6 +1058,13 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    Toggle(L10n.t("Show the agent in use while folded"),
+                           isOn: $preferences.showsActiveAgentWhenFolded)
+                    Text(L10n.t("Without opening the notch, its pill grows just enough to show the mark of each provider whose agent is working, or waiting on you in amber."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Picker(L10n.t("Auto-hide"), selection: $preferences.autoHideMode) {
