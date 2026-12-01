@@ -17,21 +17,20 @@ extension NotchViewModel {
     /// **Where the folded badge is drawn**, in stack space: `lead` and
     /// `length` along the edge, `across` and `depth` inward from the bezel.
     ///
-    /// `tuck` is how much of the badge's length sits inside the display's own
-    /// hole, at the end that meets it — black on black there, so the badge
-    /// reads as the hardware notch widening rather than a second object beside
-    /// it. Zero away from the hole. `tuckAtLead` says which end that is.
+    /// `inset` is how much of the badge's depth, from the bezel, is hidden
+    /// inside the display's own hole — black on black there, so the badge reads
+    /// as the hardware notch growing downward, as the iPhone's island does,
+    /// with the glyphs on the part below it. Zero away from the hole.
     struct FoldedBadgeFrame: Equatable {
         var lead: CGFloat
         var length: CGFloat
         var across: CGFloat
         var depth: CGFloat
-        var tuck: CGFloat = 0
-        var tuckAtLead: Bool = false
+        var inset: CGFloat = 0
         /// What the glyphs and their spacing are scaled by. The size setting,
-        /// except beside the hole: joined, the notch's own scale is set by the
-        /// hardware and drawn far smaller, and the badge is only as deep as the
-        /// hole, so its glyphs are sized in plain points.
+        /// except at the hole: joined, the notch's own scale is set by the
+        /// hardware and drawn far smaller, so its glyphs are sized in plain
+        /// points.
         var contentScale: CGFloat = 1
     }
 
@@ -44,8 +43,6 @@ extension NotchViewModel {
         static let spacing: CGFloat = 6
         static let padding: CGFloat = 9
         static let depth: CGFloat = 24
-        /// How far the badge reaches into the display's hole when joined to it.
-        static let tuck: CGFloat = 10
     }
 
     /// **The providers to show on the folded notch** — empty unless the
@@ -73,8 +70,9 @@ extension NotchViewModel {
     }
 
     /// The badge for `count` glyphs: over the folded pill and deeper than it,
-    /// or — folded into the display's hole, where there is no pill — beside
-    /// the hole, on the side the readings are carried.
+    /// or — folded into the display's hole, where there is no pill — hanging
+    /// below the hole, as wide as it, like the iPhone's island. Beside the hole
+    /// it would cover the menus of the app in front.
     func foldedBadgeFrame(count: Int) -> FoldedBadgeFrame? {
         guard count > 0 else { return nil }
         typealias M = FoldedBadgeMetrics
@@ -83,19 +81,14 @@ extension NotchViewModel {
         }
 
         if mergesWithCutout, let cutout {
-            let content = content(1)
+            let length = max(cutout.width, content(1))
             let middle = (cutoutSpan(cellCount: snapshots.count) + 2 * slack) / 2
-            let half = cutout.width / 2
-            let left = carriedOnTheLeft
-            return FoldedBadgeFrame(
-                lead: left ? middle - half - content : middle + half - M.tuck,
-                length: content + M.tuck,
-                across: 0,
-                depth: cutout.depth,
-                tuck: M.tuck,
-                tuckAtLead: !left,
-                contentScale: 1
-            )
+            return FoldedBadgeFrame(lead: middle - length / 2,
+                                    length: length,
+                                    across: 0,
+                                    depth: cutout.depth + M.depth,
+                                    inset: cutout.depth,
+                                    contentScale: 1)
         }
 
         let scale = sizeScale
@@ -131,12 +124,12 @@ struct FoldedActivityBadge: View {
         let rect = place.rect(along: badge.lead, across: badge.across,
                               length: badge.length, depth: badge.depth)
         let scale = badge.contentScale
-        let radius = min(badge.depth / 2, 10 * scale)
+        let radius = min((badge.depth - badge.inset) / 2, 12 * scale)
         ZStack {
             UnevenRoundedRectangle(cornerRadii: Self.radii(edge: edge, radius: radius, all: floats))
                 .fill(Palette.notch)
             glyphs(size: M.glyph * scale, spacing: M.spacing * scale)
-                .padding(tuckEdge, badge.tuck)
+                .padding(bezelEdge, badge.inset)
         }
         .frame(width: rect.width, height: rect.height)
         .position(x: rect.midX, y: rect.midY)
@@ -158,13 +151,13 @@ struct FoldedActivityBadge: View {
         }
     }
 
-    /// The end of the badge inside the hole, kept clear of glyphs.
-    private var tuckEdge: Edge.Set {
-        switch (edge.isVertical, badge.tuckAtLead) {
-        case (false, true): return .leading
-        case (false, false): return .trailing
-        case (true, true): return .top
-        case (true, false): return .bottom
+    /// The side against the bezel, where the part inside the hole is.
+    private var bezelEdge: Edge.Set {
+        switch edge {
+        case .top:    return .top
+        case .bottom: return .bottom
+        case .left:   return .leading
+        case .right:  return .trailing
         }
     }
 
