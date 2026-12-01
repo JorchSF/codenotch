@@ -40,15 +40,6 @@ struct NotchRootView: View {
                         .animation(motion(NotchMotion.reading), value: model.readingAcrossTextWidth)
                 }
 
-                // Folded, which agent is in use — see `foldedActivity`. Its
-                // own black over the pill, so the notch's shape is untouched.
-                let folded = model.foldedActivity
-                if !folded.isEmpty, let badge = model.foldedBadgeFrame(count: folded.count) {
-                    FoldedActivityBadge(items: folded, badge: badge, edge: model.edge,
-                                        place: place, floats: model.floats)
-                        .transition(.opacity.animation(motion(NotchMotion.unfold)))
-                }
-
                 // A floating slab has no flare for the handles to hang off —
                 // see `NotchViewModel.showsHandles`.
                 if model.showsHandles {

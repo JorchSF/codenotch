@@ -397,13 +397,6 @@ final class Preferences: ObservableObject {
         didSet { defaults.set(keepOpenWhileSessionActive, forKey: Keys.keepOpenWhileSessionActive) }
     }
 
-    /// In "Show on hover", the folded notch shows the glyph of each provider
-    /// whose agent is working or waiting. Off by default: a visual change to
-    /// the notch is something to opt into.
-    @Published var showsActiveAgentWhenFolded: Bool {
-        didSet { defaults.set(showsActiveAgentWhenFolded, forKey: Keys.showsActiveAgentWhenFolded) }
-    }
-
     @Published var weeklyRingDashed: Bool {
         didSet { defaults.set(weeklyRingDashed, forKey: Keys.weeklyRingDashed) }
     }
@@ -846,7 +839,6 @@ final class Preferences: ObservableObject {
         static let ringOrder = "ringOrder"
         static let hideDepletedAccounts = "hideDepletedAccounts"
         static let keepOpenWhileSessionActive = "keepOpenWhileSessionActive"
-        static let showsActiveAgentWhenFolded = "showsActiveAgentWhenFolded"
         static let claudeDailyPaceRing = "claudeDailyPaceRing"
         static let weeklyHeadline = "weeklyHeadline"
         static let notchSurfaceStyle = "notchSurfaceStyle"
@@ -1339,7 +1331,6 @@ final class Preferences: ObservableObject {
                 : defaults.bool(forKey: Keys.autoOrderByRemaining) ? .remaining : .manual)
         self.hideDepletedAccounts = defaults.bool(forKey: Keys.hideDepletedAccounts)
         self.keepOpenWhileSessionActive = defaults.bool(forKey: Keys.keepOpenWhileSessionActive)
-        self.showsActiveAgentWhenFolded = defaults.bool(forKey: Keys.showsActiveAgentWhenFolded)
 
         self.weeklyRing = defaults.string(forKey: Keys.weeklyRing)
             .flatMap(WeeklyRing.init(rawValue:)) ?? .off

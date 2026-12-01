@@ -718,12 +718,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 .sink { [weak fleet] in fleet?.apply(keepOpenWhileSessionActive: $0) }
                 .store(in: &cancellables)
 
-            preferences.$showsActiveAgentWhenFolded
-                .dropFirst()
-                .receive(on: RunLoop.main)
-                .sink { [weak fleet] in fleet?.apply(showsActiveAgentWhenFolded: $0) }
-                .store(in: &cancellables)
-
             preferences.$autoHideMode
                 .receive(on: RunLoop.main)
                 .sink { [weak fleet] in fleet?.apply(autoHideMode: $0) }
@@ -1370,7 +1364,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fleet.apply(shutRingsWhenSpent: preferences.shutRingsWhenSpent)
         fleet.apply(autoHideMode: preferences.autoHideMode)
         fleet.apply(keepOpenWhileSessionActive: preferences.keepOpenWhileSessionActive)
-        fleet.apply(showsActiveAgentWhenFolded: preferences.showsActiveAgentWhenFolded)
         fleet.apply(surfaceStyle:preferences.notchSurfaceStyle)
         fleet.apply(deepSeekPricingEnabled: preferences.deepSeekPricingEnabled)
         fleet.apply(deepSeekPricingSchedule: preferences.deepSeekPricingSchedule)
