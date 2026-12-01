@@ -432,6 +432,47 @@ final class CursorLocalProviderTests: XCTestCase {
         XCTAssertEqual(CursorEndpoint.cookies.count, 2)
     }
 
+    /// The rejected token is remembered: while the store still holds it, the
+    /// next reads go straight to the agent — one request each, not two.
+    func testARejectedEditorTokenIsNotAskedAboutAgain() async throws {
+        let ok = CursorEndpoint.Answer(status: 200, body: Data(summary.utf8))
+        CursorEndpoint.answers = [.init(status: 401), ok, ok, ok]
+        let (editor, agent) = (self.editor, self.agent)
+        let provider = provider(editor: { editor }, agent: { agent })
+        for _ in 0..<3 { _ = try await provider.fetchSnapshot() }
+        XCTAssertEqual(CursorEndpoint.cookies,
+                       [editor.sessionCookie, agent.sessionCookie, agent.sessionCookie, agent.sessionCookie])
+    }
+
+    /// A rotated token is a new token: the editor is asked again, and used.
+    func testARotatedEditorTokenIsTriedAgain() async throws {
+        let ok = CursorEndpoint.Answer(status: 200, body: Data(summary.utf8))
+        CursorEndpoint.answers = [.init(status: 401), ok, ok]
+        let agent = self.agent
+        let store = TokenBox("editor-tok")
+        let provider = provider(
+            editor: { CursorCredentials(accountID: "auth0|user_EDITOR", accessToken: store.value) },
+            agent: { agent })
+        _ = try await provider.fetchSnapshot()
+        store.value = "rotated-tok"
+        _ = try await provider.fetchSnapshot()
+        XCTAssertEqual(CursorEndpoint.cookies.last,
+                       "WorkosCursorSessionToken=auth0|user_EDITOR::rotated-tok")
+        XCTAssertEqual(CursorEndpoint.cookies.count, 3)
+    }
+
+    /// With the agent rejected too there is nothing to save a request for:
+    /// the editor is asked again on the next read.
+    func testBothRejectedAsksTheEditorAgainNextTime() async {
+        CursorEndpoint.answers = [.init(status: 401), .init(status: 401),
+                                  .init(status: 401), .init(status: 401)]
+        let (editor, agent) = (self.editor, self.agent)
+        let provider = provider(editor: { editor }, agent: { agent })
+        for _ in 0..<2 { _ = try? await provider.fetchSnapshot() }
+        XCTAssertEqual(CursorEndpoint.cookies,
+                       [editor.sessionCookie, agent.sessionCookie, editor.sessionCookie, agent.sessionCookie])
+    }
+
     /// A server error on the editor's session is not a sign-out: report it,
     /// don't paper over it with a different account's reading.
     func testAServerErrorDoesNotSwitchToTheAgent() async {
@@ -458,6 +499,16 @@ final class CursorLocalProviderTests: XCTestCase {
         } catch {
             guard case UsageProviderError.credentialExpired = error else { return XCTFail("got \(error)") }
         }
+    }
+}
+
+private final class TokenBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var token: String
+    init(_ token: String) { self.token = token }
+    var value: String {
+        get { lock.lock(); defer { lock.unlock() }; return token }
+        set { lock.lock(); defer { lock.unlock() }; token = newValue }
     }
 }
 
