@@ -19,6 +19,9 @@ actor CursorLocalProvider: UsageProvider {
     private let session: URLSession
     private let editorCredentials: @Sendable () throws -> CursorCredentials
     private let agentCredentials: @Sendable () throws -> CursorCredentials
+    /// The editor token `/api/usage-summary` last answered 401/403 to — see
+    /// `editorSummary`. In memory only: a relaunch asks once more.
+    private var rejectedEditorToken: String?
 
     /// The two loaders are injected so tests can stand in for the editor store
     /// and the keychain; production reads both for real.
@@ -61,11 +64,14 @@ actor CursorLocalProvider: UsageProvider {
         // it out (which drops that token) brought it back via `cursor-agent`.
         let body: String
         do {
-            body = try await usageSummary(with: try editorCredentials())
+            body = try await editorSummary()
         } catch UsageProviderError.needsAuth {
             do {
                 body = try await usageSummary(with: try agentCredentials())
             } catch UsageProviderError.needsAuth {
+                // With no session left that works, the editor's is worth
+                // asking about again on the next read.
+                rejectedEditorToken = nil
                 // A rejected token is the one signal the copy in hand is wrong
                 // despite not having expired — signing into a different CLI
                 // account replaces the keychain item. Drop it so the next read
@@ -86,6 +92,25 @@ actor CursorLocalProvider: UsageProvider {
             headlineID: CursorUsage.headlineID(in: windows),
             plan: CursorUsage.plan(fromJSON: body) ?? account()?.plan?.nonEmptyPlan
         )
+    }
+
+    /// The editor's session — skipped, without a request, while its store
+    /// still holds the token the endpoint last rejected. That token is 401
+    /// until the editor rotates it, and asking again on every refresh was one
+    /// wasted request each time for as long as the agent's session answered.
+    private func editorSummary() async throws -> String {
+        let credentials = try editorCredentials()
+        guard credentials.accessToken != rejectedEditorToken else {
+            throw UsageProviderError.needsAuth
+        }
+        do {
+            let body = try await usageSummary(with: credentials)
+            rejectedEditorToken = nil
+            return body
+        } catch UsageProviderError.needsAuth {
+            rejectedEditorToken = credentials.accessToken
+            throw UsageProviderError.needsAuth
+        }
     }
 
     /// One call to `/api/usage-summary`. 401/403 is `needsAuth` so the caller
