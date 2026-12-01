@@ -116,7 +116,7 @@ final class FoldedActivityBadgeTests: XCTestCase {
         XCTAssertEqual(badge.depth, M.depth, accuracy: 0.001)
         XCTAssertGreaterThan(badge.depth, NotchLayout.pillWidth)
         XCTAssertEqual(badge.across, m.edgeGap, accuracy: 0.001)
-        XCTAssertEqual(badge.inset, 0)
+        XCTAssertEqual(badge.tuck, 0)
     }
 
     /// Longer with more glyphs once the glyphs outgrow the pill.
@@ -130,10 +130,9 @@ final class FoldedActivityBadgeTests: XCTestCase {
         XCTAssertEqual(four, max(one, content), accuracy: 0.001)
     }
 
-    /// Folded into the display's hole there is no pill: the badge hangs below
-    /// the hole, as wide as it and centred on it, its top hidden inside it —
-    /// never beside it, where it would cover the menus.
-    func testHangsBelowTheHoleWhenFoldedIntoIt() throws {
+    /// Folded into the display's hole there is no pill: the badge starts just
+    /// inside the hole's wall, as deep as the hole.
+    func testBesideTheHoleWhenFoldedIntoIt() throws {
         let m = NotchViewModel()
         m.edge = .top
         m.snapshots = (0..<3).map { snapshot("p\($0)") }
@@ -146,15 +145,18 @@ final class FoldedActivityBadgeTests: XCTestCase {
         let middle = (m.cutoutSpan(cellCount: 3) + 2 * m.slack) / 2
         typealias M = NotchViewModel.FoldedBadgeMetrics
 
-        XCTAssertEqual(badge.lead + badge.length / 2, middle, accuracy: 0.001)
-        XCTAssertEqual(badge.length, cutout.width, accuracy: 0.001)
-        XCTAssertEqual(badge.across, 0)
-        XCTAssertEqual(badge.inset, cutout.depth, accuracy: 0.001)
-        XCTAssertEqual(badge.depth, cutout.depth + M.depth, accuracy: 0.001)
+        XCTAssertEqual(badge.depth, cutout.depth, accuracy: 0.001)
+        XCTAssertEqual(badge.tuck, M.tuck)
         // Glyphs in plain points: the joined notch's own scale is far smaller.
         XCTAssertEqual(badge.contentScale, 1)
-        // Inside the panel, so nothing is cut off below.
-        XCTAssertLessThanOrEqual(badge.depth, m.placement.panelDepth)
+        XCTAssertEqual(badge.length, 2 * M.glyph + M.spacing + 2 * M.padding + M.tuck, accuracy: 0.001)
+        if m.carriedOnTheLeft {
+            XCTAssertEqual(badge.lead + badge.length, middle - cutout.width / 2 + M.tuck, accuracy: 0.001)
+            XCTAssertFalse(badge.tuckAtLead)
+        } else {
+            XCTAssertEqual(badge.lead, middle + cutout.width / 2 - M.tuck, accuracy: 0.001)
+            XCTAssertTrue(badge.tuckAtLead)
+        }
     }
 
     // MARK: - Shape
